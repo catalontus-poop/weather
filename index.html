@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WeatherWear — Classical Weather &amp; Outfit Guide</title>
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#2B5B84" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            alabaster: '#F8F7F4',
+            parchment: '#FFFFFF',
+            hairline: '#E5E2DC',
+            royal: '#2B5B84',
+            royalDark: '#1E4363',
+            gold: '#C59B27',
+            ink: '#1E242B',
+            muted: '#5C6672',
+            charcoalBg: '#121519',
+            charcoalCard: '#1B2026',
+            charcoalBorder: '#2C3440',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    svg.icon-sm {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    svg.icon-md {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    svg.icon-lg {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    /* Full-bleed background video container */
+    #bg-video-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .bg-video-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+    }
+    .bg-video-layer.active {
+      opacity: 0.68;
+    }
+    html.dark .bg-video-layer.active {
+      opacity: 0.62;
+    }
+    /* Atmospheric tint & fallback particles above video stage */
+    #weather-fx-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+      transition: background 0.8s ease;
+    }
+    #app-shell {
+      position: relative;
+      z-index: 2;
+    }
+    .classical-card {
+      background-color: rgba(255, 255, 255, 0.56);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid rgba(229, 226, 220, 0.85);
+      border-radius: 12px;
+    }
+    html.dark .classical-card {
+      background-color: rgba(27, 32, 38, 0.54);
+      border-color: rgba(44, 52, 64, 0.82);
+    }
+    .classical-subcard {
+      background-color: rgba(248, 247, 244, 0.48);
+      border: 1px solid rgba(229, 226, 220, 0.78);
+      border-radius: 10px;
+    }
+    html.dark .classical-subcard {
+      background-color: rgba(18, 21, 25, 0.46);
+      border-color: rgba(44, 52, 64, 0.78);
+    }
+    .nav-tab {
+      position: relative;
+      padding: 0.85rem 0.25rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border-bottom: 2px solid transparent;
+      transition: color 0.2s ease, border-color 0.2s ease;
+      white-space: nowrap;
+    }
+    .nav-tab.active {
+      color: #2B5B84;
+      border-bottom-color: #C59B27;
+    }
+    html.dark .nav-tab.active {
+      color: #7BB2E0;
+      border-bottom-color: #E0B841;
+    }
+    @keyframes rainFall {
+      0% { transform: translate3d(0, -12vh, 0); opacity: 0; }
+      15% { opacity: 0.55; }
+      85% { opacity: 0.55; }
+      100% { transform: translate3d(-16px, 110vh, 0); opacity: 0; }
+    }
+    .raindrop {
+      position: absolute;
+      top: -12vh;
+      width: 1.5px;
+      height: 18px;
+      border-radius: 999px;
+      background: linear-gradient(to bottom, rgba(43, 91, 132, 0), rgba(43, 91, 132, 0.55));
+      animation: rainFall linear infinite;
+    }
+    html.dark .raindrop {
+      background: linear-gradient(to bottom, rgba(147, 197, 253, 0), rgba(147, 197, 253, 0.5));
+    }
+    @keyframes snowFall {
+      0% { transform: translate3d(0, -8vh, 0); opacity: 0; }
+      20% { opacity: 0.75; }
+      80% { opacity: 0.75; }
+      100% { transform: translate3d(24px, 108vh, 0); opacity: 0; }
+    }
+    .snowflake {
+      position: absolute;
+      top: -8vh;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 6px rgba(43, 91, 132, 0.2);
+      animation: snowFall linear infinite;
+    }
+    @keyframes stormFlash {
+      0%, 92%, 100% { opacity: 0; }
+      93% { opacity: 0.16; }
+      94.5% { opacity: 0.03; }
+      96% { opacity: 0.22; }
+    }
+    .lightning-flash {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 65% 15%, rgba(255, 248, 220, 0.75), rgba(43, 91, 132, 0.12) 65%, transparent 100%);
+      opacity: 0;
+      animation: stormFlash 8s infinite;
+    }
+  </style>
+</head>
+<body class="bg-alabaster text-ink dark:bg-charcoalBg dark:text-slate-100 font-sans antialiased selection:bg-royal/15 selection:text-royal">
+  <!-- Direct HTML5 video layers using direct src attributes -->
+  <div id="bg-video-stage" aria-hidden="true">
+    <video id="bg-video-a" class="bg-video-layer active" src="./cloudy.mp4" muted loop autoplay playsinline preload="auto"></video>
+    <video id="bg-video-b" class="bg-video-layer" src="./sunny.mp4" muted loop autoplay playsinline preload="auto"></video>
+    <video id="bg-video-c" class="bg-video-layer" src="./rainy.mp4" muted loop autoplay playsinline preload="auto"></video>
+    <video id="bg-video-d" class="bg-video-layer" src="./snow.mp4" muted loop autoplay playsinline preload="auto"></video>
+    <video id="bg-video-e" class="bg-video-layer" src="./thunder.mp4" muted loop autoplay playsinline preload="auto"></video>
+  </div>
+
+  <!-- Subtle atmospheric tint & fallback particle effects -->
+  <div id="weather-fx-layer" aria-hidden="true"></div>
+
+  <div id="app-shell" class="min-h-screen flex flex-col">
+    <!-- Top Classical Header -->
+    <header class="sticky top-0 z-30 bg-parchment/60 dark:bg-charcoalCard/60 backdrop-blur-md border-b border-hairline/80 dark:border-charcoalBorder/80">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="h-16 flex items-center justify-between gap-3">
+          <button type="button" onclick="navigateTo('home')" class="flex items-center gap-3 text-left group focus:outline-none">
+            <img
+              src="./icon.png"
+              alt="WeatherWear Logo"
+              class="w-10 h-10 object-contain shrink-0 rounded-lg"
+            />
+            <div>
+              <span class="font-serif text-xl sm:text-2xl font-bold tracking-tight text-ink dark:text-white group-hover:text-royal dark:group-hover:text-sky-300 transition-colors">
+                WeatherWear
+              </span>
+              <span class="hidden md:block text-[11px] uppercase tracking-[0.14em] text-muted dark:text-slate-400">
+                Meteorological Wardrobe Ledger
+              </span>
+            </div>
+          </button>
+
+          <div class="flex items-center gap-2 sm:gap-3">
+            <div class="inline-flex rounded-lg border border-hairline dark:border-charcoalBorder bg-alabaster dark:bg-charcoalBg p-0.5" role="group" aria-label="Temperature Unit">
+              <button id="unit-c-btn" type="button" onclick="setUnit('C')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors">°C</button>
+              <button id="unit-f-btn" type="button" onclick="setUnit('F')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors">°F</button>
+            </div>
+
+            <button id="refresh-btn" type="button" onclick="refreshCurrentWeather()" title="Refresh weather" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-hairline dark:border-charcoalBorder bg-parchment dark:bg-charcoalCard hover:border-royal text-xs sm:text-sm font-medium text-ink dark:text-slate-200 transition-colors">
+              <span id="refresh-icon-wrap"></span>
+              <span class="hidden sm:inline">Refresh</span>
+            </button>
+
+            <button id="theme-toggle-btn" type="button" onclick="toggleDarkMode()" title="Toggle light or dark mode" class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-hairline dark:border-charcoalBorder bg-parchment dark:bg-charcoalCard hover:border-royal text-ink dark:text-slate-200 transition-colors" aria-label="Toggle dark mode">
+              <span id="theme-icon-wrap"></span>
+            </button>
+          </div>
+        </div>
+
+        <nav class="flex items-center gap-6 overflow-x-auto no-scrollbar" aria-label="Primary Navigation">
+          <button id="tab-home" type="button" onclick="navigateTo('home')" class="nav-tab active text-muted dark:text-slate-400 hover:text-ink dark:hover:text-white">Overview</button>
+          <button id="tab-outfit" type="button" onclick="navigateTo('outfit')" class="nav-tab text-muted dark:text-slate-400 hover:text-ink dark:hover:text-white">Outfit Guide</button>
+          <button id="tab-forecast" type="button" onclick="navigateTo('forecast')" class="nav-tab text-muted dark:text-slate-400 hover:text-ink dark:hover:text-white">7-Day Forecast</button>
+          <button id="tab-settings" type="button" onclick="navigateTo('settings')" class="nav-tab text-muted dark:text-slate-400 hover:text-ink dark:hover:text-white">Preferences</button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Location Search & GPS Bar -->
+    <section class="border-b border-hairline/80 dark:border-charcoalBorder/80 bg-parchment/50 dark:bg-charcoalCard/50 backdrop-blur-sm">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div class="relative flex-1">
+            <div class="relative flex items-center">
+              <span id="search-icon-wrap" class="absolute left-3 text-muted dark:text-slate-400 pointer-events-none flex items-center"></span>
+              <input
+                id="inline-city-input"
+                type="text"
+                autocomplete="off"
+                placeholder="Search city (e.g., Kathmandu, Tokyo, London, New York)..."
+                oninput="handleInlineSearchInput(this.value)"
+                onkeydown="handleInlineSearchKeydown(event)"
+                class="w-full pl-9 pr-9 py-2 rounded-lg border border-hairline dark:border-charcoalBorder bg-alabaster dark:bg-charcoalBg text-sm text-ink dark:text-white placeholder:text-muted/75 focus:outline-none focus:border-royal"
+              />
+              <button
+                id="clear-search-btn"
+                type="button"
+                onclick="clearInlineSearch()"
+                title="Clear search"
+                class="hidden absolute right-2.5 text-muted hover:text-ink dark:hover:text-white p-0.5"
+                aria-label="Clear search"
+              >✕</button>
+            </div>
+            <div
+              id="inline-search-results"
+              class="hidden absolute left-0 right-0 mt-1.5 z-40 rounded-xl border border-hairline dark:border-charcoalBorder bg-parchment dark:bg-charcoalCard shadow-lg max-h-72 overflow-y-auto divide-y divide-hairline dark:divide-charcoalBorder"
+            ></div>
+          </div>
+
+          <button
+            id="gps-location-btn"
+            type="button"
+            onclick="useCurrentLocation()"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-royal hover:bg-royalDark text-white text-sm font-medium transition-colors shrink-0"
+          >
+            <span id="gps-icon-wrap" class="flex items-center"></span>
+            <span id="gps-btn-label">Use My Location</span>
+          </button>
+        </div>
+
+        <div id="location-status-banner" class="hidden mt-2 text-xs rounded-lg px-3 py-2 border"></div>
+      </div>
+    </section>
+
+    <!-- Main Content Views -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <div id="view-home" class="space-y-6"></div>
+      <div id="view-outfit" class="hidden space-y-6"></div>
+      <div id="view-forecast" class="hidden space-y-6"></div>
+      <div id="view-settings" class="hidden space-y-6"></div>
+    </main>
+
+    <!-- Classical Footer -->
+    <footer class="border-t border-hairline/80 dark:border-charcoalBorder/80 bg-parchment/55 dark:bg-charcoalCard/55 backdrop-blur-sm py-4">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted dark:text-slate-400">
+        <span>WeatherWear · Classical Weather &amp; Outfit Guide</span>
+        <span>Live meteorological data via Open-Meteo</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'weatherwear_classical_prefs_v1';
+    const DEFAULT_CITY = {
+      name: 'Kathmandu',
+      admin1: 'Bagmati Province',
+      country: 'Nepal',
+      latitude: 27.7172,
+      longitude: 85.324,
+    };
+
+    // Direct video sources mapped by weather category using direct src paths.
+    const WEATHER_VIDEOS = {
+      clear: './sunny.mp4',
+      cloudy: './cloudy.mp4',
+      rain: './rainy.mov',
+      snow: './snow.mp4',
+      storm: './thunder.mp4',
+    };
+
+    const defaultPrefs = {
+      unit: 'C',
+      style: 'Casual',
+      darkMode: false,
+      savedCity: DEFAULT_CITY,
+    };
+
+    let prefs = loadPrefs();
+    let currentCity = prefs.savedCity || DEFAULT_CITY;
+    let currentWeather = null;
+    let activeView = 'home';
+    let inlineSearchTimer = null;
+    let inlineSearchMatches = [];
+    let activeVideoSlot = 'a';
+    let currentVideoSrc = '';
+    let isLocating = false;
+
+    function loadPrefs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...defaultPrefs };
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaultPrefs,
+          ...parsed,
+          savedCity: parsed.savedCity && typeof parsed.savedCity.latitude === 'number'
+            ? parsed.savedCity
+            : DEFAULT_CITY,
+        };
+      } catch (_) {
+        return { ...defaultPrefs };
+      }
+    }
+
+    function savePrefs() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+      } catch (_) {}
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderUiIcon(name, sizeClass = 'icon-sm') {
+      switch (name) {
+        case 'search':
+          return `<svg class="${sizeClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
+        case 'gps':
+          return `<svg class="${sizeClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>`;
+        case 'refresh':
+          return `<svg class="${sizeClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>`;
+        case 'sun':
+          return `<svg class="${sizeClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`;
+        case 'moon':
+          return `<svg class="${sizeClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+        case 'cloud':
+          return `<svg class="${sizeClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>`;
+        case 'rain':
+          return `<svg class="${sizeClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 19v2"/><path d="M8 13v2"/><path d="M16 19v2"/><path d="M16 13v2"/><path d="M12 21v2"/><path d="M12 15v2"/></svg>`;
+        case 'snow':
+          return `<svg class="${sizeClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="m17 7-5 5-5-5"/><path d="m17 17-5-5-5 5"/><line x1="2" y1="12" x2="22" y2="12"/><path d="m7 7 5 5 5-5"/><path d="m7 17 5-5 5 5"/></svg>`;
+        case 'storm':
+          return `<svg class="${sizeClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"/><polyline points="13 11 9 17 15 17 11 23"/></svg>`;
+        default:
+          return `<svg class="${sizeClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/></svg>`;
+      }
+    }
+
+    function renderClothingSymbol(symbolKey, sizeClass = 'icon-sm') {
+      const wrap = (inner) => `
+        <span class="inline-flex items-center justify-center rounded-md border border-hairline dark:border-charcoalBorder bg-alabaster dark:bg-charcoalBg text-royal dark:text-sky-300 p-1.5 shrink-0">
+          <svg class="${sizeClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>
+        </span>
+      `;
+      switch (symbolKey) {
+        case 'upper':
+        case 'jacket':
+          return wrap(`<path d="M6 5h12l3 4-3 3v8H6v-8l-3-3 3-4Z"/><path d="M10 5a2 2 0 0 0 4 0"/>`);
+        case 'lower':
+        case 'pants':
+          return wrap(`<path d="M6 4h12l1 16h-5l-2-9-2 9H5L6 4Z"/>`);
+        case 'footwear':
+        case 'shoes':
+          return wrap(`<path d="M4 16v3h16v-2c0-2-3-3-6-4l-3-4-3 2-4 5Z"/>`);
+        case 'accessories':
+        case 'hat':
+          return wrap(`<path d="M4 15h16"/><path d="M6 15c0-4 2.5-7 6-7s6 3 6 7"/><circle cx="12" cy="6.5" r="1.5"/>`);
+        case 'umbrella':
+          return wrap(`<path d="M12 3v15a3 3 0 0 0 6 0"/><path d="M4 13a8 8 0 0 1 16 0H4Z"/>`);
+        case 'wind':
+          return wrap(`<path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7"/>`);
+        default:
+          return wrap(`<rect x="5" y="5" width="14" height="14" rx="2"/>`);
+      }
+    }
+
+    function classifyWeatherCategory(code) {
+      if (code === 95 || code === 96 || code === 99) return 'storm';
+      if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return 'rain';
+      if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
+      if (code === 0 || code === 1) return 'clear';
+      return 'cloudy';
+    }
+
+    function describeWeatherCode(code) {
+      const map = {
+        0: 'Clear Sky',
+        1: 'Mainly Clear',
+        2: 'Partly Cloudy',
+        3: 'Overcast',
+        45: 'Foggy',
+        48: 'Depositing Rime Fog',
+        51: 'Light Drizzle',
+        53: 'Moderate Drizzle',
+        55: 'Dense Drizzle',
+        56: 'Light Freezing Drizzle',
+        57: 'Dense Freezing Drizzle',
+        61: 'Slight Rain',
+        63: 'Moderate Rain',
+        65: 'Heavy Rain',
+        66: 'Light Freezing Rain',
+        67: 'Heavy Freezing Rain',
+        71: 'Slight Snowfall',
+        73: 'Moderate Snowfall',
+        75: 'Heavy Snowfall',
+        77: 'Snow Grains',
+        80: 'Slight Rain Showers',
+        81: 'Moderate Rain Showers',
+        82: 'Violent Rain Showers',
+        85: 'Slight Snow Showers',
+        86: 'Heavy Snow Showers',
+        95: 'Thunderstorm',
+        96: 'Thunderstorm with Hail',
+        99: 'Heavy Thunderstorm with Hail',
+      };
+      return map[code] || 'Variable Weather';
+    }
+
+    function weatherIconForCode(code, sizeClass = 'icon-lg') {
+      const cat = classifyWeatherCategory(code);
+      if (cat === 'clear') return `<span class="text-gold">${renderUiIcon('sun', sizeClass)}</span>`;
+      if (cat === 'storm') return `<span class="text-royal dark:text-sky-300">${renderUiIcon('storm', sizeClass)}</span>`;
+      if (cat === 'rain') return `<span class="text-royal dark:text-sky-300">${renderUiIcon('rain', sizeClass)}</span>`;
+      if (cat === 'snow') return `<span class="text-sky-600 dark:text-sky-200">${renderUiIcon('snow', sizeClass)}</span>`;
+      return `<span class="text-muted dark:text-slate-300">${renderUiIcon('cloud', sizeClass)}</span>`;
+    }
+
+    function formatTemp(tempC, includeUnit = true) {
+      if (typeof tempC !== 'number' || Number.isNaN(tempC)) return '—';
+      const val = prefs.unit === 'F' ? Math.round((tempC * 9) / 5 + 32) : Math.round(tempC);
+      return includeUnit ? `${val}°${prefs.unit}` : `${val}°`;
+    }
+
+    function formatWind(kmh) {
+      if (typeof kmh !== 'number' || Number.isNaN(kmh)) return '—';
+      if (prefs.unit === 'F') {
+        return `${Math.round(kmh * 0.621371)} mph`;
+      }
+      return `${Math.round(kmh)} km/h`;
+    }
+
+    // Crossfades between the two direct-src <video> elements based on active weather category.
+    function updateWeatherBackground(weatherCode) {
+      const fx = document.getElementById('weather-fx-layer');
+      const cat = typeof weatherCode === 'number' ? classifyWeatherCategory(weatherCode) : 'cloudy';
+      const targetSrc = WEATHER_VIDEOS[cat] || WEATHER_VIDEOS.cloudy;
+
+      const activeEl = document.getElementById(`bg-video-${activeVideoSlot}`);
+      const inactiveSlot = activeVideoSlot === 'a' ? 'b' : 'a';
+      const inactiveEl = document.getElementById(`bg-video-${inactiveSlot}`);
+
+      if (targetSrc && targetSrc !== currentVideoSrc) {
+        currentVideoSrc = targetSrc;
+        const currentActiveSrc = activeEl.getAttribute('src') || '';
+
+        if (currentActiveSrc === targetSrc) {
+          activeEl.play().catch(() => {});
+          activeEl.classList.add('active');
+          inactiveEl.classList.remove('active');
+        } else {
+          inactiveEl.onloadeddata = () => {
+            inactiveEl.play().catch(() => {});
+            inactiveEl.classList.add('active');
+            activeEl.classList.remove('active');
+            activeVideoSlot = inactiveSlot;
+          };
+          inactiveEl.onerror = () => {
+            inactiveEl.classList.remove('active');
+          };
+          inactiveEl.setAttribute('src', targetSrc);
+          inactiveEl.load();
+        }
+      } else if (activeEl) {
+        activeEl.play().catch(() => {});
+      }
+
+      fx.innerHTML = '';
+      if (cat === 'rain' || cat === 'storm') {
+        fx.style.background = prefs.darkMode
+          ? 'linear-gradient(180deg, rgba(18, 28, 42, 0.25) 0%, rgba(18, 21, 25, 0.45) 100%)'
+          : 'linear-gradient(180deg, rgba(43, 91, 132, 0.06) 0%, rgba(248, 247, 244, 0.2) 100%)';
+        const count = cat === 'storm' ? 42 : 28;
+        for (let i = 0; i < count; i++) {
+          const drop = document.createElement('span');
+          drop.className = 'raindrop';
+          drop.style.left = `${(i * 3.6 + (i % 5)) % 100}%`;
+          drop.style.animationDuration = `${0.68 + (i % 6) * 0.11}s`;
+          drop.style.animationDelay = `${(i * 0.17) % 2.2}s`;
+          fx.appendChild(drop);
+        }
+        if (cat === 'storm') {
+          const flash = document.createElement('div');
+          flash.className = 'lightning-flash';
+          fx.appendChild(flash);
+        }
+      } else if (cat === 'snow') {
+        fx.style.background = prefs.darkMode
+          ? 'linear-gradient(180deg, rgba(30, 45, 65, 0.25) 0%, rgba(18, 21, 25, 0.4) 100%)'
+          : 'linear-gradient(180deg, rgba(226, 238, 248, 0.25) 0%, rgba(248, 247, 244, 0.2) 100%)';
+        for (let i = 0; i < 30; i++) {
+          const flake = document.createElement('span');
+          flake.className = 'snowflake';
+          const size = 4 + (i % 4);
+          flake.style.width = `${size}px`;
+          flake.style.height = `${size}px`;
+          flake.style.left = `${(i * 3.33) % 100}%`;
+          flake.style.animationDuration = `${5.5 + (i % 5) * 1.4}s`;
+          flake.style.animationDelay = `${(i * 0.35) % 5}s`;
+          fx.appendChild(flake);
+        }
+      } else if (cat === 'clear') {
+        fx.style.background = prefs.darkMode
+          ? 'radial-gradient(circle at 82% 14%, rgba(197, 155, 39, 0.08), transparent 45%)'
+          : 'radial-gradient(circle at 82% 14%, rgba(197, 155, 39, 0.11), transparent 45%)';
+      } else {
+        fx.style.background = prefs.darkMode
+          ? 'linear-gradient(180deg, rgba(36, 44, 56, 0.2) 0%, rgba(18, 21, 25, 0.38) 100%)'
+          : 'linear-gradient(180deg, rgba(214, 219, 226, 0.14) 0%, rgba(248, 247, 244, 0.18) 100%)';
+      }
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', Boolean(prefs.darkMode));
+      const cBtn = document.getElementById('unit-c-btn');
+      const fBtn = document.getElementById('unit-f-btn');
+      if (prefs.unit === 'C') {
+        cBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-royal text-white transition-colors';
+        fBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md text-muted dark:text-slate-400 hover:text-ink dark:hover:text-white transition-colors';
+      } else {
+        fBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-royal text-white transition-colors';
+        cBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md text-muted dark:text-slate-400 hover:text-ink dark:hover:text-white transition-colors';
+      }
+      document.getElementById('theme-icon-wrap').innerHTML = renderUiIcon(prefs.darkMode ? 'sun' : 'moon', 'icon-sm');
+      updateWeatherBackground(currentWeather ? currentWeather.current.weather_code : undefined);
+    }
+
+    function computeOutfit({ feelsLikeC, weatherCode, windKmh, rainProb, style }) {
+      const effectiveTemp = typeof feelsLikeC === 'number' ? feelsLikeC : 20;
+      const cat = classifyWeatherCategory(weatherCode);
+      const isRainy = cat === 'rain' || cat === 'storm' || (typeof rainProb === 'number' && rainProb >= 60);
+      const isSnowy = cat === 'snow';
+      const isWindy = typeof windKmh === 'number' && windKmh >= 24;
+
+      const upper = [];
+      const lower = [];
+      const footwear = [];
+      const accessories = [];
+      const notes = [];
+
+      if (effectiveTemp < 10) {
+        upper.push('Heavy insulated jacket or overcoat', 'Thermal base layer or knit sweater');
+        lower.push('Lined warm trousers or heavy wool pants');
+        footwear.push('Insulated winter boots with warm socks');
+        accessories.push('Knit scarf', 'Insulated gloves', 'Warm beanie');
+        notes.push(`Feels like ${formatTemp(effectiveTemp)} — cold conditions call for layered insulation.`);
+      } else if (effectiveTemp <= 18) {
+        upper.push(style === 'Formal' ? 'Tailored blazer over a fine knit' : 'Light jacket or cardigan', 'Mid-weight sweater or long-sleeve shirt');
+        lower.push(style === 'Formal' ? 'Tailored dress trousers' : 'Chinos or dark jeans');
+        footwear.push(style === 'Formal' ? 'Leather loafers or derby shoes' : 'Closed-toe sneakers or ankle boots');
+        accessories.push('Light scarf or structured tote');
+        notes.push(`Feels like ${formatTemp(effectiveTemp)} — cool air favors a light outer layer and closed footwear.`);
+      } else if (effectiveTemp <= 25) {
+        upper.push(style === 'Sporty' ? 'Breathable athletic polo or tee' : style === 'Formal' ? 'Crisp button-down shirt' : 'Comfortable cotton T-shirt or linen shirt');
+        lower.push(style === 'Sporty' ? 'Lightweight joggers or athletic pants' : 'Relaxed trousers or jeans');
+        footwear.push(style === 'Sporty' ? 'Running or walking sneakers' : 'Clean casual sneakers or loafers');
+        accessories.push('UV sunglasses');
+        notes.push(`Feels like ${formatTemp(effectiveTemp)} — mild, balanced temperatures suit everyday breathable layers.`);
+      } else if (effectiveTemp <= 32) {
+        upper.push('Lightweight cotton or linen shirt');
+        lower.push('Breathable shorts or airy linen trousers');
+        footwear.push('Breathable walking shoes or sandals');
+        accessories.push('Sunglasses', 'Light cap or sun hat');
+        notes.push(`Feels like ${formatTemp(effectiveTemp)} — warm weather calls for airy, moisture-friendly fabrics.`);
+      } else {
+        upper.push('Loose, ultra-breathable linen or mesh top');
+        lower.push('Loose shorts or wide-leg breathable pants');
+        footwear.push('Ventilated sandals or light canvas shoes');
+        accessories.push('Wide-brim sun hat', 'UV sunglasses', 'Refillable water bottle');
+        notes.push(`Feels like ${formatTemp(effectiveTemp)} — high heat makes sun protection and loose airflow essential.`);
+      }
+
+      if (style === 'Sporty' && !upper.some((i) => i.toLowerCase().includes('athletic'))) {
+        upper.unshift('Moisture-wicking athletic layer');
+      } else if (style === 'Formal' && effectiveTemp >= 26) {
+        upper.unshift('Unlined breathable dress shirt');
+      }
+
+      if (isRainy) {
+        upper.unshift('Waterproof rain jacket or trench coat');
+        footwear.splice(0, footwear.length, 'Water-resistant boots or sealed footwear');
+        accessories.unshift('Compact umbrella');
+        notes.push('Rain or elevated shower probability detected — waterproof protection and an umbrella are advised.');
+      }
+
+      if (isWindy) {
+        if (!upper.some((i) => i.toLowerCase().includes('wind') || i.toLowerCase().includes('jacket') || i.toLowerCase().includes('coat'))) {
+          upper.unshift('Wind-resistant outer shell');
+        }
+        notes.push(`Breezy conditions (${formatWind(windKmh)}) — a wind-blocking outer layer helps retain warmth.`);
+      }
+
+      if (isSnowy) {
+        upper.unshift('Snowproof insulated parka');
+        footwear.splice(0, footwear.length, 'Snow boots with traction soles');
+        if (!accessories.some((a) => a.toLowerCase().includes('glove'))) {
+          accessories.unshift('Waterproof winter gloves');
+        }
+        notes.push('Snowfall expected — insulated layers and slip-resistant winter footwear are recommended.');
+      }
+
+      return {
+        upper: [...new Set(upper)],
+        lower: [...new Set(lower)],
+        footwear: [...new Set(footwear)],
+        accessories: [...new Set(accessories)],
+        explanation: notes.join(' '),
+        headline: `${upper[0]} · ${lower[0]}`,
+      };
+    }
+
+    async function fetchWeatherForCity(city) {
+      const params = new URLSearchParams({
+        latitude: String(city.latitude),
+        longitude: String(city.longitude),
+        current: 'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m',
+        hourly: 'temperature_2m,precipitation_probability,weather_code,wind_speed_10m',
+        daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max',
+        timezone: 'auto',
+        forecast_days: '7',
+      });
+      const url = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
+      const res = await fetch(url);
+      if (!res.ok) {
+        throw new Error(`Weather API responded with status ${res.status}`);
+      }
+      const data = await res.json();
+      if (!data.current || !data.daily || !data.hourly) {
+        throw new Error('Incomplete weather data returned by Open-Meteo');
+      }
+      return data;
+    }
+
+    async function searchCitiesApi(query) {
+      const params = new URLSearchParams({
+        name: query.trim(),
+        count: '6',
+        language: 'en',
+        format: 'json',
+      });
+      const url = `https://geocoding-api.open-meteo.com/v1/search?${params.toString()}`;
+      const res = await fetch(url);
+      if (!res.ok) {
+        throw new Error('City search service unavailable');
+      }
+      const data = await res.json();
+      return Array.isArray(data.results) ? data.results : [];
+    }
+
+    async function reverseGeocodeCity(lat, lon) {
+      try {
+        const params = new URLSearchParams({
+          latitude: String(lat),
+          longitude: String(lon),
+          count: '1',
+          language: 'en',
+          format: 'json',
+        });
+        const res = await fetch(`https://geocoding-api.open-meteo.com/v1/reverse?${params.toString()}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.results) && data.results.length > 0) {
+            const r = data.results[0];
+            return {
+              name: r.name || 'Current Location',
+              admin1: r.admin1 || '',
+              country: r.country || '',
+              latitude: lat,
+              longitude: lon,
+            };
+          }
+        }
+      } catch (_) {}
+      return {
+        name: 'Current Location',
+        admin1: '',
+        country: `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`,
+        latitude: lat,
+        longitude: lon,
+      };
+    }
+
+    function showLocationBanner(message, type = 'info') {
+      const banner = document.getElementById('location-status-banner');
+      if (!message) {
+        banner.classList.add('hidden');
+        banner.textContent = '';
+        return;
+      }
+      const styles = {
+        info: 'bg-royal/10 border-royal/30 text-royal dark:text-sky-200',
+        success: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-800 dark:text-emerald-200',
+        error: 'bg-amber-500/10 border-amber-500/40 text-amber-900 dark:text-amber-200',
+      };
+      banner.className = `mt-2 text-xs rounded-lg px-3 py-2 border ${styles[type] || styles.info}`;
+      banner.textContent = message;
+      banner.classList.remove('hidden');
+    }
+
+    async function loadCityWeather(city, { saveAsDefault = true, notice = '' } = {}) {
+      currentCity = city;
+      if (saveAsDefault) {
+        prefs.savedCity = city;
+        savePrefs();
+      }
+      if (notice) {
+        showLocationBanner(notice, 'info');
+      }
+      renderAllViews();
+
+      try {
+        currentWeather = await fetchWeatherForCity(city);
+        updateWeatherBackground(currentWeather.current.weather_code);
+        if (notice) {
+          showLocationBanner(notice, 'success');
+        }
+      } catch (err) {
+        currentWeather = null;
+        showLocationBanner(
+          `Could not load weather for ${city.name}: ${err.message || 'Network error'}. Please check your connection and retry.`,
+          'error'
+        );
+      }
+      renderAllViews();
+    }
+
+    async function refreshCurrentWeather() {
+      const iconWrap = document.getElementById('refresh-icon-wrap');
+      iconWrap.innerHTML = `<span class="inline-block animate-spin">${renderUiIcon('refresh', 'icon-sm')}</span>`;
+      await loadCityWeather(currentCity, { saveAsDefault: false, notice: `Updated weather for ${currentCity.name}.` });
+      iconWrap.innerHTML = renderUiIcon('refresh', 'icon-sm');
+    }
+
+    function useCurrentLocation() {
+      if (isLocating) return;
+      if (!navigator.geolocation) {
+        showLocationBanner('Geolocation is not supported by this browser. Use the search bar above to pick a city.', 'error');
+        return;
+      }
+      isLocating = true;
+      const labelEl = document.getElementById('gps-btn-label');
+      labelEl.textContent = 'Locating...';
+      showLocationBanner('Requesting your current location...', 'info');
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          isLocating = false;
+          labelEl.textContent = 'Use My Location';
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          const detectedCity = await reverseGeocodeCity(lat, lon);
+          await loadCityWeather(detectedCity, {
+            saveAsDefault: true,
+            notice: `Using your current location: ${detectedCity.name}${detectedCity.country ? `, ${detectedCity.country}` : ''}.`,
+          });
+        },
+        (err) => {
+          isLocating = false;
+          labelEl.textContent = 'Use My Location';
+          let reason = 'Location access was denied or unavailable.';
+          if (err.code === 1) reason = 'Location permission was denied. Please search for your city manually or enable location access in browser settings.';
+          else if (err.code === 2) reason = 'Position unavailable right now. Please search for a city manually.';
+          else if (err.code === 3) reason = 'Location lookup timed out. Please try again or search by city name.';
+          showLocationBanner(reason, 'error');
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+      );
+    }
+
+    function handleInlineSearchInput(value) {
+      const clearBtn = document.getElementById('clear-search-btn');
+      const dropdown = document.getElementById('inline-search-results');
+      clearBtn.classList.toggle('hidden', !value.trim());
+
+      if (inlineSearchTimer) clearTimeout(inlineSearchTimer);
+      if (value.trim().length < 2) {
+        dropdown.classList.add('hidden');
+        dropdown.innerHTML = '';
+        inlineSearchMatches = [];
+        return;
+      }
+
+      inlineSearchTimer = setTimeout(async () => {
+        try {
+          const results = await searchCitiesApi(value.trim());
+          inlineSearchMatches = results;
+          if (!results.length) {
+            dropdown.innerHTML = `<div class="px-3.5 py-2.5 text-xs text-muted dark:text-slate-400">No matching cities found for "${escapeHtml(value.trim())}".</div>`;
+            dropdown.classList.remove('hidden');
+            return;
+          }
+          dropdown.innerHTML = results
+            .map((r, idx) => {
+              const sub = [r.admin1, r.country].filter(Boolean).join(', ');
+              return `
+                <button type="button" onclick="selectSearchCity(${idx})" class="w-full text-left px-3.5 py-2.5 hover:bg-alabaster dark:hover:bg-charcoalBg transition-colors flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-sm font-medium text-ink dark:text-white">${escapeHtml(r.name)}</div>
+                    <div class="text-xs text-muted dark:text-slate-400">${escapeHtml(sub)}</div>
+                  </div>
+                  <span class="text-xs text-royal dark:text-sky-300 font-medium">Select</span>
+                </button>
+              `;
+            })
+            .join('');
+          dropdown.classList.remove('hidden');
+        } catch (_) {
+          dropdown.innerHTML = `<div class="px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-200">Unable to search cities right now.</div>`;
+          dropdown.classList.remove('hidden');
+        }
+      }, 280);
+    }
+
+    function handleInlineSearchKeydown(e) {
+      if (e.key === 'Escape') {
+        document.getElementById('inline-search-results').classList.add('hidden');
+      } else if (e.key === 'Enter' && inlineSearchMatches.length > 0) {
+        e.preventDefault();
+        selectSearchCity(0);
+      }
+    }
+
+    function selectSearchCity(index) {
+      const picked = inlineSearchMatches[index];
+      if (!picked) return;
+      const cityObj = {
+        name: picked.name,
+        admin1: picked.admin1 || '',
+        country: picked.country || '',
+        latitude: picked.latitude,
+        longitude: picked.longitude,
+      };
+      document.getElementById('inline-city-input').value = picked.name;
+      document.getElementById('clear-search-btn').classList.remove('hidden');
+      document.getElementById('inline-search-results').classList.add('hidden');
+      loadCityWeather(cityObj, {
+        saveAsDefault: true,
+        notice: `Showing weather for ${cityObj.name}${cityObj.country ? `, ${cityObj.country}` : ''}.`,
+      });
+    }
+
+    function clearInlineSearch() {
+      document.getElementById('inline-city-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      document.getElementById('inline-search-results').classList.add('hidden');
+      inlineSearchMatches = [];
+    }
+
+    function setUnit(unit) {
+      prefs.unit = unit === 'F' ? 'F' : 'C';
+      savePrefs();
+      applyTheme();
+      renderAllViews();
+    }
+
+    function toggleDarkMode() {
+      prefs.darkMode = !prefs.darkMode;
+      savePrefs();
+      applyTheme();
+      renderAllViews();
+    }
+
+    function navigateTo(viewName) {
+      activeView = viewName;
+      const views = ['home', 'outfit', 'forecast', 'settings'];
+      views.forEach((v) => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+        document.getElementById(`tab-${v}`).classList.toggle('active', v === viewName);
+      });
+      renderAllViews();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function getUpcomingHours(weather) {
+      if (!weather || !weather.hourly || !Array.isArray(weather.hourly.time)) return [];
+      const now = Date.now();
+      const items = [];
+      for (let i = 0; i < weather.hourly.time.length; i++) {
+        const t = new Date(weather.hourly.time[i]).getTime();
+        if (t >= now - 3600 * 1000) {
+          items.push({
+            time: weather.hourly.time[i],
+            temp: weather.hourly.temperature_2m[i],
+            code: weather.hourly.weather_code[i],
+            rainProb: weather.hourly.precipitation_probability ? weather.hourly.precipitation_probability[i] : 0,
+            wind: weather.hourly.wind_speed_10m ? weather.hourly.wind_speed_10m[i] : 0,
+          });
+        }
+        if (items.length >= 12) break;
+      }
+      return items;
+    }
+
+    function renderHomeView() {
+      const container = document.getElementById('view-home');
+      if (!currentWeather) {
+        container.innerHTML = `
+          <div class="classical-card p-8 text-center space-y-3">
+            <p class="font-serif text-xl font-semibold text-ink dark:text-white">Retrieving Meteorological Report...</p>
+            <p class="text-sm text-muted dark:text-slate-400">Connecting to Open-Meteo for ${escapeHtml(currentCity.name)}.</p>
+            <button type="button" onclick="refreshCurrentWeather()" class="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-royal text-white text-sm font-medium">Retry Now</button>
+          </div>
+        `;
+        return;
+      }
+
+      const cur = currentWeather.current;
+      const daily = currentWeather.daily;
+      const todayMin = daily.temperature_2m_min ? daily.temperature_2m_min[0] : cur.temperature_2m;
+      const todayMax = daily.temperature_2m_max ? daily.temperature_2m_max[0] : cur.temperature_2m;
+      const rainChance = daily.precipitation_probability_max ? daily.precipitation_probability_max[0] : 0;
+      const outfit = computeOutfit({
+        feelsLikeC: cur.apparent_temperature,
+        weatherCode: cur.weather_code,
+        windKmh: cur.wind_speed_10m,
+        rainProb: rainChance,
+        style: prefs.style,
+      });
+      const hours = getUpcomingHours(currentWeather);
+      const locationSub = [currentCity.admin1, currentCity.country].filter(Boolean).join(', ');
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 classical-card p-6 sm:p-7 flex flex-col justify-between">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <p class="text-xs uppercase tracking-[0.14em] text-muted dark:text-slate-400 font-medium">Current Observation</p>
+                <h1 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-white mt-1">${escapeHtml(currentCity.name)}</h1>
+                ${locationSub ? `<p class="text-sm text-muted dark:text-slate-400">${escapeHtml(locationSub)}</p>` : ''}
+              </div>
+              <div class="flex items-center gap-2.5">
+                ${weatherIconForCode(cur.weather_code, 'icon-lg')}
+              </div>
+            </div>
+
+            <div class="my-6 flex flex-wrap items-baseline justify-between gap-4 border-y border-hairline dark:border-charcoalBorder py-5">
+              <div class="flex items-baseline gap-4">
+                <span class="text-5xl sm:text-6xl font-bold tracking-tight tabular-nums text-ink dark:text-white">${formatTemp(cur.temperature_2m)}</span>
+                <div>
+                  <div class="text-base sm:text-lg font-semibold text-royal dark:text-sky-300">${escapeHtml(describeWeatherCode(cur.weather_code))}</div>
+                  <div class="text-xs sm:text-sm text-muted dark:text-slate-400 tabular-nums">Feels like ${formatTemp(cur.apparent_temperature)} · Style: ${escapeHtml(prefs.style)}</div>
+                </div>
+              </div>
+              <div class="text-right tabular-nums text-sm">
+                <div class="text-ink dark:text-slate-200 font-medium">High ${formatTemp(todayMax)} · Low ${formatTemp(todayMin)}</div>
+                <div class="text-xs text-muted dark:text-slate-400 mt-0.5">Rain chance ${rainChance}%</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="classical-subcard p-3">
+                <div class="text-[11px] uppercase tracking-wider text-muted dark:text-slate-400">Feels Like</div>
+                <div class="text-lg font-semibold tabular-nums text-ink dark:text-white mt-0.5">${formatTemp(cur.apparent_temperature)}</div>
+              </div>
+              <div class="classical-subcard p-3">
+                <div class="text-[11px] uppercase tracking-wider text-muted dark:text-slate-400">Humidity</div>
+                <div class="text-lg font-semibold tabular-nums text-ink dark:text-white mt-0.5">${cur.relative_humidity_2m ?? '—'}%</div>
+              </div>
+              <div class="classical-subcard p-3">
+                <div class="text-[11px] uppercase tracking-wider text-muted dark:text-slate-400">Wind Speed</div>
+                <div class="text-lg font-semibold tabular-nums text-ink dark:text-white mt-0.5">${formatWind(cur.wind_speed_10m)}</div>
+              </div>
+              <div class="classical-subcard p-3">
+                <div class="text-[11px] uppercase tracking-wider text-muted dark:text-slate-400">Rain Chance</div>
+                <div class="text-lg font-semibold tabular-nums text-ink dark:text-white mt-0.5">${rainChance}%</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 classical-card p-6 sm:p-7 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="text-xs uppercase tracking-[0.14em] text-gold font-semibold">Today's Outfit Summary</span>
+                <span class="text-xs px-2.5 py-0.5 rounded-full border border-hairline dark:border-charcoalBorder text-muted dark:text-slate-300">${escapeHtml(prefs.style)}</span>
+              </div>
+              <h2 class="font-serif text-xl sm:text-2xl font-bold text-ink dark:text-white leading-snug">${escapeHtml(outfit.headline)}</h2>
+              <p class="text-sm text-muted dark:text-slate-300 mt-2 leading-relaxed">${escapeHtml(outfit.explanation)}</p>
+
+              <div class="mt-4 space-y-2.5">
+                <div class="flex items-center gap-2.5 text-sm">
+                  ${renderClothingSymbol('upper', 'icon-sm')}
+                  <span class="font-medium text-ink dark:text-slate-100">${escapeHtml(outfit.upper[0] || '')}</span>
+                </div>
+                <div class="flex items-center gap-2.5 text-sm">
+                  ${renderClothingSymbol('lower', 'icon-sm')}
+                  <span class="font-medium text-ink dark:text-slate-100">${escapeHtml(outfit.lower[0] || '')}</span>
+                </div>
+                <div class="flex items-center gap-2.5 text-sm">
+                  ${renderClothingSymbol('footwear', 'icon-sm')}
+                  <span class="font-medium text-ink dark:text-slate-100">${escapeHtml(outfit.footwear[0] || '')}</span>
+                </div>
+                ${outfit.accessories.length ? `
+                  <div class="flex items-center gap-2.5 text-sm">
+                    ${renderClothingSymbol('accessories', 'icon-sm')}
+                    <span class="font-medium text-ink dark:text-slate-100">${escapeHtml(outfit.accessories[0])}</span>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-hairline dark:border-charcoalBorder flex items-center justify-between gap-3">
+              <button type="button" onclick="navigateTo('outfit')" class="w-full py-2.5 px-4 rounded-lg bg-royal hover:bg-royalDark text-white text-sm font-medium transition-colors text-center">
+                Open Full Outfit Guide
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="classical-card p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-serif text-lg sm:text-xl font-bold text-ink dark:text-white">Hourly Progression</h2>
+            <span class="text-xs text-muted dark:text-slate-400">Next 12 hours</span>
+          </div>
+          <div class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2.5">
+            ${hours.map((h, idx) => {
+              const dt = new Date(h.time);
+              const label = idx === 0 ? 'Now' : dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+              return `
+                <div class="classical-subcard p-2.5 text-center flex flex-col items-center justify-between gap-1.5">
+                  <span class="text-[11px] font-medium text-muted dark:text-slate-400">${escapeHtml(label)}</span>
+                  ${weatherIconForCode(h.code, 'icon-md')}
+                  <span class="text-sm font-semibold tabular-nums text-ink dark:text-white">${formatTemp(h.temp)}</span>
+                  <span class="text-[11px] tabular-nums text-royal dark:text-sky-300">${h.rainProb ?? 0}%</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderOutfitView() {
+      const container = document.getElementById('view-outfit');
+      if (!currentWeather) {
+        container.innerHTML = `<div class="classical-card p-6 text-sm text-muted dark:text-slate-400">Load weather data first to generate today's outfit breakdown.</div>`;
+        return;
+      }
+
+      const cur = currentWeather.current;
+      const rainChance = currentWeather.daily.precipitation_probability_max ? currentWeather.daily.precipitation_probability_max[0] : 0;
+      const outfit = computeOutfit({
+        feelsLikeC: cur.apparent_temperature,
+        weatherCode: cur.weather_code,
+        windKmh: cur.wind_speed_10m,
+        rainProb: rainChance,
+        style: prefs.style,
+      });
+
+      const sections = [
+        { title: 'Upper Body', sym: 'upper', items: outfit.upper },
+        { title: 'Lower Body', sym: 'lower', items: outfit.lower },
+        { title: 'Footwear', sym: 'footwear', items: outfit.footwear },
+        { title: 'Accessories & Extras', sym: 'accessories', items: outfit.accessories },
+      ];
+
+      container.innerHTML = `
+        <div class="classical-card p-6 sm:p-7">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-hairline dark:border-charcoalBorder">
+            <div>
+              <p class="text-xs uppercase tracking-[0.14em] text-gold font-semibold">Tailored Wardrobe Recommendation</p>
+              <h1 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-white mt-1">
+                Outfit for ${escapeHtml(currentCity.name)}
+              </h1>
+              <p class="text-sm text-muted dark:text-slate-400 mt-1 tabular-nums">
+                ${escapeHtml(describeWeatherCode(cur.weather_code))} · Feels like ${formatTemp(cur.apparent_temperature)} · Wind ${formatWind(cur.wind_speed_10m)} · Rain ${rainChance}%
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${['Casual', 'Sporty', 'Formal'].map((st) => `
+                <button type="button" onclick="setStylePreference('${st}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                  prefs.style === st
+                    ? 'bg-royal text-white border-royal'
+                    : 'border-hairline dark:border-charcoalBorder bg-alabaster dark:bg-charcoalBg text-ink dark:text-slate-200 hover:border-royal'
+                }">${st}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="mt-5 p-4 rounded-xl bg-alabaster/90 dark:bg-charcoalBg/80 border border-hairline dark:border-charcoalBorder">
+            <div class="text-xs uppercase tracking-wider font-semibold text-royal dark:text-sky-300 mb-1">Why This Combination Fits</div>
+            <p class="text-sm text-ink dark:text-slate-200 leading-relaxed">${escapeHtml(outfit.explanation)}</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-6">
+            ${sections.map((sec) => `
+              <div class="classical-subcard p-5">
+                <div class="flex items-center gap-2.5 mb-3.5">
+                  ${renderClothingSymbol(sec.sym, 'icon-sm')}
+                  <h2 class="font-serif text-lg font-bold text-ink dark:text-white">${escapeHtml(sec.title)}</h2>
+                </div>
+                ${sec.items.length ? `
+                  <ul class="space-y-2.5">
+                    ${sec.items.map((item) => `
+                      <li class="flex items-center gap-2.5 text-sm text-ink dark:text-slate-200">
+                        ${renderClothingSymbol(sec.sym, 'icon-sm')}
+                        <span>${escapeHtml(item)}</span>
+                      </li>
+                    `).join('')}
+                  </ul>
+                ` : `<p class="text-xs text-muted dark:text-slate-400">No extra items needed for current conditions.</p>`}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function setStylePreference(style) {
+      prefs.style = style;
+      savePrefs();
+      renderAllViews();
+    }
+
+    function renderForecastView() {
+      const container = document.getElementById('view-forecast');
+      if (!currentWeather || !currentWeather.daily) {
+        container.innerHTML = `<div class="classical-card p-6 text-sm text-muted dark:text-slate-400">Load weather data to view the 7-day forecast.</div>`;
+        return;
+      }
+
+      const d = currentWeather.daily;
+      const rows = d.time.map((dateStr, idx) => {
+        const dt = new Date(`${dateStr}T12:00:00`);
+        const dayName = idx === 0 ? 'Today' : dt.toLocaleDateString([], { weekday: 'short' });
+        const fullDate = dt.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        const maxC = d.temperature_2m_max[idx];
+        const minC = d.temperature_2m_min[idx];
+        const avgFeels = (maxC + minC) / 2;
+        const code = d.weather_code[idx];
+        const wind = d.wind_speed_10m_max ? d.wind_speed_10m_max[idx] : 0;
+        const rain = d.precipitation_probability_max ? d.precipitation_probability_max[idx] : 0;
+        const outfit = computeOutfit({
+          feelsLikeC: avgFeels,
+          weatherCode: code,
+          windKmh: wind,
+          rainProb: rain,
+          style: prefs.style,
+        });
+
+        return `
+          <div class="classical-subcard p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-center gap-4 min-w-[190px]">
+              <div class="w-20">
+                <div class="text-sm font-semibold text-ink dark:text-white">${escapeHtml(dayName)}</div>
+                <div class="text-xs text-muted dark:text-slate-400">${escapeHtml(fullDate)}</div>
+              </div>
+              ${weatherIconForCode(code, 'icon-md')}
+              <div>
+                <div class="text-sm font-medium text-ink dark:text-slate-100">${escapeHtml(describeWeatherCode(code))}</div>
+                <div class="text-xs text-muted dark:text-slate-400 tabular-nums">Rain ${rain}% · Wind ${formatWind(wind)}</div>
+              </div>
+            </div>
+
+            <div class="text-xs sm:text-sm text-ink dark:text-slate-200 flex-1">
+              <span class="font-semibold text-royal dark:text-sky-300">Suggested: </span>
+              <span>${escapeHtml(outfit.headline)}</span>
+            </div>
+
+            <div class="text-sm font-semibold tabular-nums text-ink dark:text-white md:text-right shrink-0">
+              ${formatTemp(maxC)} <span class="text-muted dark:text-slate-400 font-normal">/ ${formatTemp(minC)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="classical-card p-6 sm:p-7">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+            <div>
+              <p class="text-xs uppercase tracking-[0.14em] text-muted dark:text-slate-400 font-medium">Extended Outlook</p>
+              <h1 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-white mt-0.5">
+                7-Day Forecast · ${escapeHtml(currentCity.name)}
+              </h1>
+            </div>
+            <span class="text-xs text-muted dark:text-slate-400">Outfit style: ${escapeHtml(prefs.style)}</span>
+          </div>
+          <div class="space-y-3">${rows}</div>
+        </div>
+      `;
+    }
+
+    function renderSettingsView() {
+      const container = document.getElementById('view-settings');
+      container.innerHTML = `
+        <div class="classical-card p-6 sm:p-7 space-y-6">
+          <div>
+            <p class="text-xs uppercase tracking-[0.14em] text-gold font-semibold">Application Settings</p>
+            <h1 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-white mt-1">Preferences</h1>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="classical-subcard p-5 space-y-4">
+              <h2 class="font-serif text-lg font-bold text-ink dark:text-white">Units &amp; Appearance</h2>
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-sm font-medium text-ink dark:text-white">Temperature Scale</div>
+                  <div class="text-xs text-muted dark:text-slate-400">Switch between Celsius and Fahrenheit</div>
+                </div>
+                <div class="inline-flex rounded-lg border border-hairline dark:border-charcoalBorder p-0.5 bg-parchment dark:bg-charcoalCard">
+                  <button type="button" onclick="setUnit('C')" class="px-3 py-1 text-xs font-semibold rounded-md ${prefs.unit === 'C' ? 'bg-royal text-white' : 'text-muted dark:text-slate-400'}">°C</button>
+                  <button type="button" onclick="setUnit('F')" class="px-3 py-1 text-xs font-semibold rounded-md ${prefs.unit === 'F' ? 'bg-royal text-white' : 'text-muted dark:text-slate-400'}">°F</button>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-3 border-t border-hairline dark:border-charcoalBorder">
+                <div>
+                  <div class="text-sm font-medium text-ink dark:text-white">Dark Theme</div>
+                  <div class="text-xs text-muted dark:text-slate-400">Use charcoal surface styling</div>
+                </div>
+                <button type="button" onclick="toggleDarkMode()" class="px-3.5 py-1.5 rounded-lg border border-hairline dark:border-charcoalBorder text-xs font-semibold bg-parchment dark:bg-charcoalCard text-ink dark:text-white">
+                  ${prefs.darkMode ? 'Enabled' : 'Disabled'}
+                </button>
+              </div>
+            </div>
+
+            <div class="classical-subcard p-5 space-y-4">
+              <h2 class="font-serif text-lg font-bold text-ink dark:text-white">Wardrobe &amp; Location</h2>
+              <div>
+                <div class="text-sm font-medium text-ink dark:text-white mb-2">Preferred Outfit Style</div>
+                <div class="grid grid-cols-3 gap-2">
+                  ${['Casual', 'Sporty', 'Formal'].map((st) => `
+                    <button type="button" onclick="setStylePreference('${st}')" class="py-2 rounded-lg text-xs font-semibold border transition-colors ${
+                      prefs.style === st ? 'bg-royal text-white border-royal' : 'border-hairline dark:border-charcoalBorder bg-parchment dark:bg-charcoalCard text-ink dark:text-slate-200'
+                    }">${st}</button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-hairline dark:border-charcoalBorder flex items-center justify-between">
+                <span class="text-xs text-muted dark:text-slate-400">Saved City: <strong class="text-ink dark:text-white">${escapeHtml(currentCity.name)}</strong></span>
+                <button type="button" onclick="resetAllPrefs()" class="text-xs font-medium text-royal dark:text-sky-300 hover:underline">Reset Defaults</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function resetAllPrefs() {
+      prefs = { ...defaultPrefs };
+      savePrefs();
+      currentVideoSrc = '';
+      applyTheme();
+      loadCityWeather(DEFAULT_CITY, { saveAsDefault: true, notice: 'Reset preferences to defaults.' });
+    }
+
+    function renderAllViews() {
+      renderHomeView();
+      renderOutfitView();
+      renderForecastView();
+      renderSettingsView();
+    }
+
+    document.addEventListener('click', (e) => {
+      const dropdown = document.getElementById('inline-search-results');
+      const input = document.getElementById('inline-city-input');
+      if (dropdown && input && !dropdown.contains(e.target) && e.target !== input) {
+        dropdown.classList.add('hidden');
+      }
+    });
+
+    (function init() {
+      document.getElementById('search-icon-wrap').innerHTML = renderUiIcon('search', 'icon-sm');
+      document.getElementById('gps-icon-wrap').innerHTML = renderUiIcon('gps', 'icon-sm');
+      document.getElementById('refresh-icon-wrap').innerHTML = renderUiIcon('refresh', 'icon-sm');
+      const initialVideo = document.getElementById('bg-video-a');
+      if (initialVideo) {
+        initialVideo.play().catch(() => {});
+      }
+      applyTheme();
+      loadCityWeather(currentCity, { saveAsDefault: false });
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
